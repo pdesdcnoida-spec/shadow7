@@ -1,0 +1,178 @@
+import webbrowser
+import json
+import datetime
+import os
+import urllib.parse
+
+# -----------------------------
+# FILES
+# -----------------------------
+HISTORY_FILE = "history.txt"
+SETTINGS_FILE = "settings.json"
+
+# -----------------------------
+# DEFAULT SETTINGS
+# -----------------------------
+default_settings = {
+    "name": "SHADOW",
+    "theme": "dark",
+    "search_engine": "google"
+}
+
+# -----------------------------
+# LOAD SETTINGS
+# -----------------------------
+def load_settings():
+    if not os.path.exists(SETTINGS_FILE):
+        save_settings(default_settings)
+        return default_settings
+
+    try:
+        with open(SETTINGS_FILE, "r") as f:
+            return json.load(f)
+    except json.JSONDecodeError:
+        save_settings(default_settings)
+        return default_settings
+
+
+# -----------------------------
+# SAVE SETTINGS
+# -----------------------------
+def save_settings(settings):
+    with open(SETTINGS_FILE, "w") as f:
+        json.dump(settings, f, indent=4)
+
+
+# -----------------------------
+# SAVE HISTORY
+# -----------------------------
+def save_history(query):
+    time = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    with open(HISTORY_FILE, "a", encoding="utf-8") as f:
+        f.write(f"{query} | {time}\n")
+
+
+# -----------------------------
+# SHOW HISTORY
+# -----------------------------
+def show_history():
+    if not os.path.exists(HISTORY_FILE):
+        print("📭 No history found.")
+        return
+
+    print("\n📜 SEARCH HISTORY:\n")
+    with open(HISTORY_FILE, "r", encoding="utf-8") as f:
+        print(f.read())
+
+
+# -----------------------------
+# BROWSER SEARCH
+# -----------------------------
+def search_web(query, settings):
+    query_encoded = urllib.parse.quote_plus(query.strip())
+
+    engine = settings.get("search_engine", "google")
+
+    if engine == "bing":
+        url = f"https://www.bing.com/search?q={query_encoded}"
+    else:
+        url = f"https://www.google.com/search?q={query_encoded}"
+
+    webbrowser.open(url)
+    save_history(query)
+    print(f"🔎 {settings.get('name', 'SHADOW')} searching: {query}")
+
+
+# -----------------------------
+# SETTINGS MENU (FIXED LOOP BUG)
+# -----------------------------
+def settings_menu(settings):
+    while True:
+        print("\n⚙️ SETTINGS MENU (SHADOW)")
+        print("1. Change Name")
+        print("2. Change Search Engine (google/bing)")
+        print("3. Show Settings")
+        print("4. Exit Settings")
+
+        choice = input("Choose option: ").strip()
+
+        if choice == "1":
+            new_name = input("Enter new AI name: ").strip()
+            settings["name"] = new_name
+            save_settings(settings)
+            print("✅ Name updated!")
+
+        elif choice == "2":
+            engine = input("google or bing: ").strip().lower()
+            if engine in ["google", "bing"]:
+                settings["search_engine"] = engine
+                save_settings(settings)
+                print("✅ Search engine updated!")
+            else:
+                print("⚠️ Invalid option!")
+
+        elif choice == "3":
+            print("\n📌 Current Settings:")
+            print(json.dumps(settings, indent=4))
+
+        elif choice == "4":
+            break
+
+        else:
+            print("⚠️ Invalid choice!")
+
+
+# -----------------------------
+# MAIN AI AGENT
+# -----------------------------
+def shadow():
+    settings = load_settings()
+
+    print(f"\n🤖 {settings['name']} AI AGENT ACTIVATED")
+    print("Type 'help' for commands\n")
+
+    while True:
+        raw = input("You: ").strip()
+        cmd = raw.lower()
+
+        # EXIT
+        if cmd == "exit":
+            print("👋 SHADOW shutting down...")
+            break
+
+        # HELP
+        elif cmd == "help":
+            print("""
+📌 COMMANDS:
+search <query>   → Search on browser
+history          → Show search history
+settings         → Open settings menu
+exit             → Exit AI
+""")
+
+        # SEARCH
+        elif cmd.startswith("search"):
+            query = raw[6:].strip()
+            if query:
+                search_web(query, settings)
+            else:
+                print("⚠️ Please enter a search query")
+
+        # HISTORY
+        elif cmd == "history":
+            show_history()
+
+        # SETTINGS
+        elif cmd == "settings":
+            settings_menu(settings)
+            settings = load_settings()
+
+        else:
+            print("🤖 SHADOW: Command not recognized. Type 'help'")
+
+
+# -----------------------------
+# RUN
+# -----------------------------
+if __name__ == "__main__":
+    shadow()
